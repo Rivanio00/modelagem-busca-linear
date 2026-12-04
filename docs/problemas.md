@@ -1,65 +1,59 @@
-# Funções de Teste Sorteadas
+# Funções de Teste Sorteadas e Restrições
 
-Projeto Computacional 1: Modelagem e Busca Linear
+Projeto Computacional 3: Métodos de Otimização Restrita
 
 ---
 
 ## Resumo em tabela
 
-| TP | Grupo | $f(\mathbf{x})$ | $\mathbf{x}^0$ |
-|----|-------|-----------------|----------------|
-| 6  | G1 | $\tfrac{1}{2}x_1^2 + x_2^2 - x_1$ | $(-4,\,-2)^T$ |
-| 7  | G2 | $[-13 + x_1 + ((5-x_2)x_2 - 2)x_2]^2 + [-29 + x_1 + ((x_2+1)x_2 - 14)x_2]^2$ | $(15,\,-2)^T$ |
-| 12 | G2 | $(x_1^2 + x_2 - 11)^2 + (x_1 + x_2^2 - 7)^2$ | $(1,\,1)^T$ |
-| 15 | G3 | $[10(x_1 - x_2^2)^2 + (x_1 - 1)^2]^{1/4}$ | $(-1{,}2,\,1{,}0)^T$ |
+| TP | Grupo | $f(\mathbf{x})$ | Restrições | $\mathbf{x}_A^0$ | $\mathbf{x}_B^0$ |
+|----|-------|-----------------|------------|------------------|------------------|
+| 6  | G1 | $\tfrac{1}{2}x_1^2 + x_2^2 - x_1$ | $h_1(\mathbf{x}) = x_1 + x_2 - 3 = 0$<br>$h_2(\mathbf{x}) = x_1 - x_2 - 1 = 0$ | $(-4,\,-2)^T$ | $(4,\,2)^T$ |
+| 7  | G2 | $[-13 + x_1 + ((5-x_2)x_2 - 2)x_2]^2 + [-29 + x_1 + ((x_2+1)x_2 - 14)x_2]^2$ | $g_1(\mathbf{x}) = x_1^2 + x_2^2 - 25 \le 0$<br>$g_2(\mathbf{x}) = x_1 + x_2 - 6 \le 0$ | $(15,\,-2)^T$ | $(-15,\,2)^T$ |
+| 12 | G2 | $(x_1^2 + x_2 - 11)^2 + (x_1 + x_2^2 - 7)^2$ | $g_1(\mathbf{x}) = x_1^2 + x_2^2 - 4 \le 0$<br>$g_2(\mathbf{x}) = x_1 + x_2 - 1 \le 0$ | $(1,\,1)^T$ | $(-1,\,-1)^T$ |
+| 15 | G3 | $[10(x_1 - x_2^2)^2 + (x_1 - 1)^2]^{1/4}$ | $h_1(\mathbf{x}) = x_1 + x_2 - 1 = 0$<br>$g_1(\mathbf{x}) = x_1 - x_2 \le 0$ | $(-1{,}2,\,1{,}0)^T$ | $(1{,}2,\,-1{,}0)^T$ |
 
 ---
 
-## Grupo 1: TP 6
+## Grupo 1: TP 6 (Restrições de Igualdade)
 
 $$
 f_6(\mathbf{x}) = \tfrac{1}{2}\,x_1^2 + x_2^2 - x_1
 $$
 
-Ponto inicial:
+Pontos iniciais: $\mathbf{x}_A^0 = (-4, -2)^T$ e $\mathbf{x}_B^0 = (4, 2)^T$.
 
-$$
-\mathbf{x}^0 = \begin{pmatrix} -4 \\ -2 \end{pmatrix}
-$$
-
-### Gradiente e Hessiana
+### Gradiente e Hessiana da Objetivo
 
 $$
 \nabla f_6(\mathbf{x}) = \begin{pmatrix} x_1 - 1 \\ 2x_2 \end{pmatrix}, \qquad
 \nabla^2 f_6(\mathbf{x}) = \begin{pmatrix} 1 & 0 \\ 0 & 2 \end{pmatrix}
 $$
 
-### Convexidade
-
-A Hessiana é constante e definida positiva (autovalores $1$ e $2$). Logo, $f_6$ é **globalmente convexa**, com minimizador global único em $\mathbf{x}^* = (1, 0)^T$.
-
-### Avaliação em $\mathbf{x}^0$
+### Restrições, Jacobiana e Hessianas das Restrições
 
 $$
-\nabla f_6(\mathbf{x}^0) = \begin{pmatrix} -5 \\ -4 \end{pmatrix}, \qquad
-\nabla^2 f_6(\mathbf{x}^0) = \begin{pmatrix} 1 & 0 \\ 0 & 2 \end{pmatrix}
+h_1(\mathbf{x}) = x_1 + x_2 - 3 = 0, \qquad h_2(\mathbf{x}) = x_1 - x_2 - 1 = 0
 $$
+
+$$
+J_h(\mathbf{x}) = \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}, \qquad
+\nabla^2 h_1(\mathbf{x}) = \nabla^2 h_2(\mathbf{x}) = \begin{pmatrix} 0 & 0 \\ 0 & 0 \end{pmatrix}
+$$
+
+* **Análise da viabilidade:** O mínimo irrestrito $\mathbf{x}_{\text{irr}}^* = (1, 0)^T$ viola ambas as igualdades ($h_1 = -2$, $h_2 = 0$). A interseção das duas retas determina o único ponto viável $\mathbf{x}^* = (2, 1)^T$, com $f_6(\mathbf{x}^*) = 1{,}0$.
 
 ---
 
-## Grupo 2: TP 7
+## Grupo 2: TP 7 (Restrições de Desigualdade)
 
 $$
 f_7(\mathbf{x}) = \Big[-13 + x_1 + \big((5 - x_2)\,x_2 - 2\big)\,x_2\Big]^2 + \Big[-29 + x_1 + \big((x_2 + 1)\,x_2 - 14\big)\,x_2\Big]^2
 $$
 
-Ponto inicial:
+Pontos iniciais: $\mathbf{x}_A^0 = (15, -2)^T$ e $\mathbf{x}_B^0 = (-15, 2)^T$.
 
-$$
-\mathbf{x}^0 = \begin{pmatrix} 15 \\ -2 \end{pmatrix}
-$$
-
-### Gradiente
+### Gradiente e Hessiana da Objetivo
 
 Definindo $u(\mathbf{x}) = x_1 - x_2^3 + 5x_2^2 - 2x_2 - 13$ e $v(\mathbf{x}) = x_1 + x_2^3 + x_2^2 - 14x_2 - 29$:
 
@@ -71,8 +65,6 @@ $$
 \end{pmatrix}
 $$
 
-### Hessiana
-
 $$
 \nabla^2 f_7(\mathbf{x}) =
 \begin{pmatrix}
@@ -81,61 +73,37 @@ $$
 \end{pmatrix}
 $$
 
-### Avaliação em $\mathbf{x}^0$
-
-Em $\mathbf{x}^0 = (15, -2)^T$ tem-se $u = 33$ e $v = -11$:
+### Restrições, Jacobiana e Hessianas das Restrições
 
 $$
-\nabla f_7(\mathbf{x}^0) = \begin{pmatrix} 88 \\ -2432 \end{pmatrix}, \qquad
-\nabla^2 f_7(\mathbf{x}^0) = \begin{pmatrix} 4 & -80 \\ -80 & 3680 \end{pmatrix}
+g_1(\mathbf{x}) = x_1^2 + x_2^2 - 25 \le 0, \qquad g_2(\mathbf{x}) = x_1 + x_2 - 6 \le 0
 $$
 
-### Convexidade e implicações para as direções
+$$
+\nabla g_1(\mathbf{x}) = \begin{pmatrix} 2x_1 \\ 2x_2 \end{pmatrix}, \quad \nabla^2 g_1(\mathbf{x}) = \begin{pmatrix} 2 & 0 \\ 0 & 2 \end{pmatrix}, \qquad
+\nabla g_2(\mathbf{x}) = \begin{pmatrix} 1 \\ 1 \end{pmatrix}, \quad \nabla^2 g_2(\mathbf{x}) = \begin{pmatrix} 0 & 0 \\ 0 & 0 \end{pmatrix}
+$$
 
-- **$f_7$ não é convexa.** Trata-se de uma função polinomial não linear com múltiplos pontos críticos (mínimo local e mínimo global em $\mathbf{x}^* = (5, 4)^T$).
-- **Em $\mathbf{x}^0$ a Hessiana é definida positiva:** $\operatorname{tr} = 3684 > 0$ e $\det = 8240 > 0$, com autovalores $\lambda_1 \approx 2{,}26$ e $\lambda_2 \approx 3681{,}74$.
-- **Consequência:** A direção pura de Newton $\mathbf{d}_N$ é de descida ($\nabla f(\mathbf{x}^0)^T \mathbf{d}_N < 0$).
-- **Escolha de $\mu$:** Como $\nabla^2 f_7(\mathbf{x}^0) \succ 0$, temos $\mu = 0$ e $\mathbf{d}_M = \mathbf{d}_N$.
+* **Análise da viabilidade:** O mínimo global irrestrito $\mathbf{x}_{\text{irr}}^* = (5, 4)^T$ viola ambas as desigualdades ($g_1(5,4) = 16 > 0$ e $g_2(5,4) = 3 > 0$), forçando a solução para a fronteira ativa da região viável.
 
 ---
 
-## Grupo 2: TP 12
+## Grupo 2: TP 12 (Restrições de Desigualdade)
 
 $$
 f_{12}(\mathbf{x}) = \left(x_1^2 + x_2 - 11\right)^2 + \left(x_1 + x_2^2 - 7\right)^2
 $$
 
-Ponto inicial:
+Pontos iniciais: $\mathbf{x}_A^0 = (1, 1)^T$ e $\mathbf{x}_B^0 = (-1, -1)^T$.
 
-$$
-\mathbf{x}^0 = \begin{pmatrix} 1 \\ 1 \end{pmatrix}
-$$
-
-### Gradiente
-
-Pela regra da cadeia, com $u = x_1^2 + x_2 - 11$ e $v = x_1 + x_2^2 - 7$:
+### Gradiente e Hessiana da Objetivo
 
 $$
 \nabla f_{12}(\mathbf{x}) =
 \begin{pmatrix}
 4x_1\left(x_1^2 + x_2 - 11\right) + 2\left(x_1 + x_2^2 - 7\right) \\[4pt]
 2\left(x_1^2 + x_2 - 11\right) + 4x_2\left(x_1 + x_2^2 - 7\right)
-\end{pmatrix}
-$$
-
-Forma expandida:
-
-$$
-\nabla f_{12}(\mathbf{x}) =
-\begin{pmatrix}
-4x_1^3 + 4x_1x_2 + 2x_2^2 - 42x_1 - 14 \\[4pt]
-2x_1^2 + 4x_1x_2 + 4x_2^3 - 26x_2 - 22
-\end{pmatrix}
-$$
-
-### Hessiana
-
-$$
+\end{pmatrix}, \qquad
 \nabla^2 f_{12}(\mathbf{x}) =
 \begin{pmatrix}
 12x_1^2 + 4x_2 - 42 & 4x_1 + 4x_2 \\[4pt]
@@ -143,105 +111,69 @@ $$
 \end{pmatrix}
 $$
 
-### Avaliação em $\mathbf{x}^0$
-
-Em $\mathbf{x}^0 = (1, 1)^T$ tem-se $u = -9$ e $v = -5$:
+### Restrições, Jacobiana e Hessianas das Restrições
 
 $$
-\nabla f_{12}(\mathbf{x}^0) = \begin{pmatrix} -46 \\ -38 \end{pmatrix}, \qquad
-\nabla^2 f_{12}(\mathbf{x}^0) = \begin{pmatrix} -26 & 8 \\ 8 & -10 \end{pmatrix}
+g_1(\mathbf{x}) = x_1^2 + x_2^2 - 4 \le 0, \qquad g_2(\mathbf{x}) = x_1 + x_2 - 1 \le 0
 $$
 
-### Convexidade e implicações para as direções
+$$
+\nabla g_1(\mathbf{x}) = \begin{pmatrix} 2x_1 \\ 2x_2 \end{pmatrix}, \quad \nabla^2 g_1(\mathbf{x}) = \begin{pmatrix} 2 & 0 \\ 0 & 2 \end{pmatrix}, \qquad
+\nabla g_2(\mathbf{x}) = \begin{pmatrix} 1 \\ 1 \end{pmatrix}, \quad \nabla^2 g_2(\mathbf{x}) = \begin{pmatrix} 0 & 0 \\ 0 & 0 \end{pmatrix}
+$$
 
-- **$f_{12}$ não é convexa.** O sinal da Hessiana muda conforme o ponto (a função possui 4 mínimos locais e pontos de sela).
-- **Em $\mathbf{x}^0$ a Hessiana é definida negativa:** $\operatorname{tr} = -36$ e $\det = 196 > 0$, então os dois autovalores são negativos ($\lambda \approx -6{,}69$ e $\lambda \approx -29{,}31$).
-- **Consequência:** $\mathbf{d}_N$ aponta para subida, ou seja, $\nabla f(\mathbf{x}^0)^T \mathbf{d}_N > 0$. É o caso em que se registra a falha teórica e se aplica $\mathbf{d}_M$.
-- **Escolha de $\mu$:** para $\nabla^2 f(\mathbf{x}^0) + \mu I \succ 0$ é preciso $\mu > 29{,}31$ (módulo do autovalor mais negativo). Com a heurística de multiplicar por 10 a partir de $10^{-3}$, o valor encontrado seria $\mu = 100$.
+* **Análise da viabilidade:** Todos os quatro mínimos irrestritos de Himmelblau têm norma $\|\mathbf{x}^*\|_2 > 2$ (por exemplo, $g_1(3,2) = 9 > 0$ e $g_2(3,2) = 4 > 0$), tornando-os estritamente inviáveis.
 
 ---
 
-## Grupo 3: TP 15
+## Grupo 3: TP 15 (Restrições Mistas)
 
 $$
 f_{15}(\mathbf{x}) = \Big[\,10\left(x_1 - x_2^2\right)^2 + \left(x_1 - 1\right)^2\,\Big]^{1/4}
 $$
 
-Ponto inicial:
+Pontos iniciais: $\mathbf{x}_A^0 = (-1{,}2;\, 1{,}0)^T$ e $\mathbf{x}_B^0 = (1{,}2;\, -1{,}0)^T$.
 
-$$
-\mathbf{x}^0 = \begin{pmatrix} -1{,}2 \\ 1{,}0 \end{pmatrix}
-$$
+### Gradiente e Hessiana da Objetivo
 
-### Gradiente e Hessiana
-
-Definindo $a(\mathbf{x}) = 10(x_1 - x_2^2)^2 + (x_1 - 1)^2$, de modo que $f_{15}(\mathbf{x}) = a(\mathbf{x})^{1/4}$:
+Definindo $a(\mathbf{x}) = 10(x_1 - x_2^2)^2 + (x_1 - 1)^2$:
 
 $$
 \nabla a(\mathbf{x}) = \begin{pmatrix} 20(x_1 - x_2^2) + 2(x_1 - 1) \\[4pt] -40x_2(x_1 - x_2^2) \end{pmatrix}, \qquad
 \nabla^2 a(\mathbf{x}) = \begin{pmatrix} 22 & -40x_2 \\[4pt] -40x_2 & 120x_2^2 - 40x_1 \end{pmatrix}
 $$
 
-Pela regra da cadeia para derivadas de ordem superior:
-
 $$
-\nabla f_{15}(\mathbf{x}) = \tfrac{1}{4} \, a(\mathbf{x})^{-3/4} \, \nabla a(\mathbf{x})
-$$
-
-$$
+\nabla f_{15}(\mathbf{x}) = \tfrac{1}{4} \, a(\mathbf{x})^{-3/4} \, \nabla a(\mathbf{x}), \qquad
 \nabla^2 f_{15}(\mathbf{x}) = \tfrac{1}{4} \, a(\mathbf{x})^{-3/4} \, \nabla^2 a(\mathbf{x}) - \tfrac{3}{16} \, a(\mathbf{x})^{-7/4} \, \nabla a(\mathbf{x}) \, \nabla a(\mathbf{x})^T
 $$
 
-### Avaliação em $\mathbf{x}^0$
-
-Em $\mathbf{x}^0 = (-1{,}2;\, 1{,}0)^T$ tem-se $a(\mathbf{x}^0) = 53{,}24$:
+### Restrições, Jacobiana e Hessianas das Restrições
 
 $$
-\nabla f_{15}(\mathbf{x}^0) \approx \begin{pmatrix} -0{,}6139 \\ 1{,}1162 \end{pmatrix}, \qquad
-\nabla^2 f_{15}(\mathbf{x}^0) \approx \begin{pmatrix} -0{,}1395 & 0{,}2537 \\[4pt] 0{,}2537 & 0{,}7472 \end{pmatrix}
+h_1(\mathbf{x}) = x_1 + x_2 - 1 = 0, \qquad g_1(\mathbf{x}) = x_1 - x_2 \le 0
 $$
 
-### Convexidade e implicações para as direções
+$$
+\nabla h_1(\mathbf{x}) = \begin{pmatrix} 1 \\ 1 \end{pmatrix}, \qquad
+\nabla g_1(\mathbf{x}) = \begin{pmatrix} 1 \\ -1 \end{pmatrix}, \qquad
+\nabla^2 h_1(\mathbf{x}) = \nabla^2 g_1(\mathbf{x}) = \begin{pmatrix} 0 & 0 \\ 0 & 0 \end{pmatrix}
+$$
 
-- **$f_{15}$ não é convexa.** É uma variante fracionária da função de Rosenbrock, com mínimo global em $\mathbf{x}^* = (1, 1)^T$ onde $f_{15}(\mathbf{x}^*) = 0$.
-- **Em $\mathbf{x}^0$ a Hessiana é indefinida:** $\operatorname{tr} \approx 0{,}6077$ e $\det \approx -0{,}1686 < 0$, com autovalores $\lambda_1 \approx -0{,}2070$ e $\lambda_2 \approx 0{,}8147$.
-- **Consequência:** A direção pura de Newton $\mathbf{d}_N$ aponta para subida ($\nabla f(\mathbf{x}^0)^T \mathbf{d}_N \approx 2{,}7012 > 0$), tornando necessária a regularização via $\mathbf{d}_M$.
-- **Escolha de $\mu$:** Para que $\nabla^2 f_{15}(\mathbf{x}^0) + \mu I \succ 0$ é necessário $\mu > 0{,}2070$. Na busca heurística por potências de 10, obtém-se $\mu = 1{,}0$.
+* **Análise da viabilidade:** O mínimo irrestrito $\mathbf{x}_{\text{irr}}^* = (1, 1)^T$ viola a restrição de igualdade ($h_1(1,1) = 1 \ne 0$). A região viável corresponde à semirreta $x_2 = 1 - x_1$ com $x_1 \le 0{,}5$.
 
 ---
 
-## Função unidimensional parametrizada (busca linear)
+## Formulações Auxiliares dos Métodos Restritos
 
-Para cada direção de descida $\mathbf{d}$ ($\mathbf{d}_G$, $\mathbf{d}_N$ ou $\mathbf{d}_M$):
-
-$$
-\varphi(\alpha) = f(\mathbf{x}^k + \alpha\,\mathbf{d}^k), \qquad
-\varphi'(\alpha) = \nabla f(\mathbf{x}^k + \alpha\,\mathbf{d}^k)^T \mathbf{d}^k, \qquad
-\varphi''(\alpha) = {\mathbf{d}^k}^T \,\nabla^2 f(\mathbf{x}^k + \alpha\,\mathbf{d}^k)\, \mathbf{d}^k
-$$
-
-## Direções de descida
+### Função de Penalidade Quadrática Exterior
 
 $$
-\mathbf{d}_G = -\nabla f(\mathbf{x}^0)
+P(\mathbf{x}; \mu_k) = f(\mathbf{x}) + \frac{\mu_k}{2}\left(\sum_{j=1}^{l}[h_j(\mathbf{x})]^2 + \sum_{i=1}^{m}[\max(0, g_i(\mathbf{x}))]^2\right), \qquad \mu_{k+1} = \gamma \mu_k
 $$
 
-$$
-\mathbf{d}_N = -\left[\nabla^2 f(\mathbf{x}^0)\right]^{-1} \nabla f(\mathbf{x}^0)
-$$
+### Função Lagrangeano Aumentado (Hestenes-Powell / Powell-Rockafellar)
 
 $$
-\mathbf{d}_M = -\left[\nabla^2 f(\mathbf{x}^0) + \mu I\right]^{-1} \nabla f(\mathbf{x}^0), \qquad \mu \ge 0
-$$
-
-Condição de descida:
-
-$$
-\nabla f(\mathbf{x}^0)^T \mathbf{d} < 0
-$$
-
-Próximo ponto:
-
-$$
-\mathbf{x}^1 = \mathbf{x}^0 + \alpha^*\,\mathbf{d}
+\mathcal{L}_A(\mathbf{x}, \lambda^{(k)}, \mu^{(k)}; \rho_k) = f(\mathbf{x}) + \sum_{j=1}^{l}\lambda_j^{(k)} h_j(\mathbf{x}) + \frac{\rho_k}{2}\sum_{j=1}^{l}[h_j(\mathbf{x})]^2 + \frac{1}{2\rho_k}\sum_{i=1}^{m}\left([\max(0, \mu_i^{(k)} + \rho_k g_i(\mathbf{x}))]^2 - (\mu_i^{(k)})^2\right)
 $$

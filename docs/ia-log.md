@@ -1,6 +1,6 @@
 # Apêndice: Auditoria de Uso de Inteligência Artificial
 
-Projeto Computacional 2: Resolução de problemas irrestritos com métodos de otimização multidimensionais
+Projeto Computacional 3: Métodos de Otimização Restrita (Penalidade Exterior, Lagrangeano Aumentado e Benchmarking)
 ---
 
 ## 1. Visão geral do uso
@@ -10,8 +10,8 @@ Projeto Computacional 2: Resolução de problemas irrestritos com métodos de ot
 
 | Ferramenta / modelo | Quem usou | Finalidades principais |
 |---------------------|-----------|------------------------|
-| Gemini | Rivânio | Correção de código e documentação |
-| ChatGPT | Wagner | Verificação de cálculos e documentação |
+| Gemini | Rivânio | Estruturação da branch, modelagem das restrições, método da penalidade, gráficos e documentação |
+| ChatGPT / Gemini | Wagner | Implementação do Lagrangeano Aumentado, benchmark com SciPy e verificação de resultados |
 
 ---
 
@@ -21,15 +21,14 @@ Resumo das principais solicitações feitas aos modelos.
 
 | # | Data | Quem | Ferramenta | Objetivo | Resumo do prompt | Resultado e uso | Como foi verificado |
 |---|------|------|------------|----------|------------------|-----------------|---------------------|
-| 1 | 14/11 | Rivânio | Gemini | Atualizar experimentos.py | Atualizar os experimentos, chamando os métodos do Gradiente e SR1, utilizando o experimentos.py do trabalho anterior como estrutura base | experimentos.py | Executando código e validando resultados dos métodos |
-| 2 | 14/11 | Rivânio | Gemini | Atualizando README.md utilizando o anterior como estrutura base | Enviei o arquivo anterior, referente ao trabalho 1 e pedi pra atualizar seguindo as especificações do novo trabalho | README.md | Verificado pelos dois membros
-| 3 | 15/11 | Rivânio | Gemini | Atualizando conclusao.md utilizando o anterior como estrutura base | Enviei o arquivo anterior, referente ao trabalho 1 e solicitei uma nova estrutura seguindo o que foi pedido nas especificações do trabalho | conclusao.md | Verificado e preenchido pelos membros com os resultados
-| 4 | 15/11 | Rivânio | Gemini | Organizar o manual de uso para adaptações | Desenvolver um manual de uso para adicionar novos testes e alterar existentes | manual_de_uso.md | Corrigido com base no uso nos algoritmos
-| 5 | 17/11 | Wagner | ChatGPT | Organizar a função de cálculo de Polak-Ribiere | Reorganizar a função que calcula o polak-ribiere e integrar ao algoritmo geral do gradiente conjugado | gradiente_conjugado.py | Baseado em um algoritmo anterior feito à mão
+| 1 | *[Data]* | Rivânio | Gemini | *[Ex: Implementar Penalidade e Gráficos G.1–G.3]* | *[Resumo do prompt utilizado]* | `restritos/penalidade.py`, `graficos.py` | *[Como foi validado]* |
+| 2 | *[Data]* | Wagner | *[Ferramenta]* | *[Ex: Implementar Lagrangeano Aumentado e SciPy]* | *[Resumo do prompt utilizado]* | `restritos/lagrangeano_aumentado.py`, `restritos/solver_scipy.py` | *[Como foi validado]* |
 
 ---
 
 ## 3. Auditoria Crítica de erros
+
+### Registro 1 (Etapa 2 — Mantido para Histórico)
 
 Erro: Ausência de condição de parada por variação da função no algoritmo de Gradiente Conjugado
 
@@ -43,37 +42,45 @@ O que o modelo produziu:
 
 O modelo gerou uma implementação do algoritmo de Gradiente Conjugado que não contemplava uma condição de parada baseada na variação do valor da função objetivo entre iterações consecutivas.
 
-Consequentemente, o algoritmo dependia de outros critérios de encerramento, sem verificar adequadamente se a função objetivo havia atingido uma situação de estabilização. Isso comprometia a avaliação dos experimentos, especialmente nos casos em que o método se aproximava bastante da solução final, mas não satisfazia os critérios de parada existentes.
-
-Por que está errado:
-
-A ausência desse critério de parada prejudicava a identificação da convergência numérica do método. Em problemas de otimização irrestrita, além de verificar a norma do gradiente, é importante acompanhar a variação da função objetivo entre iterações consecutivas.
-
-Uma condição adicional de convergência pode ser definida por:
-
-$$|f(x_{k+1})-f(x_k)| < \varepsilon_f$$
-
-em que $\varepsilon_f$ representa uma tolerância mínima para a variação da função objetivo.
-
-Sem essa verificação, o algoritmo poderia continuar executando mesmo quando os valores da função já apresentavam variações numericamente insignificantes. Isso também dificultava a interpretação dos resultados da bateria de testes, fazendo com que diversos experimentos aparentassem apresentar problemas de convergência, embora já estivessem muito próximos do resultado final esperado.
-
-Como foi detectado:
-
-O erro foi identificado durante a execução e análise da bateria de testes do algoritmo de Gradiente Conjugado. Ao comparar os resultados obtidos com o comportamento esperado dos problemas, observou-se que algumas execuções não eram encerradas adequadamente, apesar de apresentarem valores da função objetivo muito próximos daqueles esperados para a solução final.
-
-A análise da implementação revelou que não havia uma condição de parada responsável por verificar a variação da função objetivo entre iterações consecutivas.
+Sem essa verificação, o algoritmo continuava executando mesmo quando os valores da função já apresentavam variações numericamente insignificantes.
 
 Correção analítica:
 
-A correção foi realizada manualmente, incorporando ao algoritmo uma condição adicional de parada baseada na variação absoluta da função objetivo entre duas iterações consecutivas
+A correção foi realizada manualmente, incorporando ao algoritmo uma condição adicional de parada baseada na variação absoluta/relativa da função objetivo entre duas iterações consecutivas, alinhando o comportamento ao esperado nos testes.
 
-Com essa alteração, o algoritmo passou a considerar também a estabilização do valor da função objetivo como critério de convergência, complementando os demais critérios de parada já existentes.
+---
 
-Após a correção, a bateria de testes foi executada novamente. Os resultados obtidos apresentaram comportamento coerente com o esperado para os problemas avaliados, confirmando que diversas execuções anteriormente interpretadas como incorretas estavam, na realidade, muito próximas da convergência e apenas não possuíam um mecanismo adequado de encerramento.
+### Registro 2 (Etapa 3 — Otimização Restrita)
+
+Erro: *[Preencher com algum bug, derivada ou formulação incorreta gerada pela IA durante a Etapa 3 — ex.: sinal da atualização dos multiplicadores $\lambda^{(k+1)}$ / $\mu^{(k+1)}$, definição do resíduo $r(x_k)$, ou cálculo da Hessiana da penalidade $\nabla^2 P(x;\mu_k)$ em restrições não-lineares]*
+
+Integrante que identificou: *[José Rivânio ou Pedro Wagner]*
+
+Contexto: *[Descrever em qual arquivo/função da Etapa 3 ocorreu]*
+
+Tipo de erro: *[Ex.: Erro na expressão analítica da Hessiana / violação de critério de parada externo]*
+
+O que o modelo produziu:
+
+*[Descrever o código ou equação incorreta sugerida]*
+
+Por que está errado:
+
+*[Explicar matematicamente o erro com base nas Eqs. (1)–(6) do edital]*
+
+Como foi detectado:
+
+*[Como os testes unitários ou a execução no TP6/TP7/TP12/TP15 evidenciaram a falha]*
+
+Correção analítica:
+
+*[Mostrar a correção aplicada no código/equação e o resultado após o ajuste]*
+
+---
 
 ## 4. Distribuição do uso por integrante
 
 | Integrante | Principais usos de IA | Principais verificações feitas |
 |------------|----------------------|--------------------------------|
-| José Rivânio | Geração de Documentação e código a partir do código desenvolvido na etapa anterior, seguindo o padrão | Revisão e modificações do conteúdo
-| Pedro Wagner | Uso de IA para verificar corretude de código e otimização da implementação| Verificação a partir do resultado esperado dos experimentos|
+| José Rivânio | Geração de documentação, implementação do método da penalidade e scripts de visualização gráfica a partir da arquitetura base | Validação numérica das restrições, conferência dos gráficos G.1–G.3 e revisão textual |
+| Pedro Wagner | Apoio na implementação do Lagrangeano Aumentado, wrapper do SciPy e verificação de resultados | Comparação com soluções analíticas/solver profissional e auditoria dos critérios de parada |

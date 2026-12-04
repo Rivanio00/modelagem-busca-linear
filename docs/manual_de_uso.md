@@ -1,95 +1,118 @@
-# Manual de Uso — Suíte de Otimização Multidimensional Irrestrita
+# Manual de Uso — Suíte de Otimização Multidimensional com Restrições
 
-Este manual descreve a arquitetura de entrada e saída dos programas desenvolvidos, detalhando como configurar problemas, parametrizar os otimizadores e interpretar os resultados gerados. Para configurar e rodar o projeto basta seguir os passos definidos em `README.md`
+Este manual descreve a arquitetura de entrada e saída dos programas desenvolvidos para a Terceira Atividade Computacional, detalhando como configurar problemas restritos, parametrizar os otimizadores e interpretar os resultados e gráficos gerados. Para configurar o ambiente e executar os scripts principais, siga os passos descritos em `README.md`.
 
 ---
 
 ## 1. Como Entrar com Dados
 
-Todos os algoritmos multidimensionais estão centralizados no pacote `metodos` e aceitam qualquer instância compatível com a classe `Problema` (definida em `base.py`).
+Os algoritmos de otimização restrita estão centralizados no pacote `restritos` e aceitam qualquer instância compatível com a classe `ProblemaRestrito` (definida em `base.py`).
 
 ### 1.1 Assinatura Padrão dos Otimizadores
 
 ```python
 import numpy as np
 from problemas import TP6, TP7, TP12, TP15
-from metodos import gradiente_classico, sr1
+from restritos import penalidade_exterior, lagrangeano_aumentado, resolver_scipy
 
-# Exemplo de execução com ponto inicial customizado e tolerâncias explícitas
-resultado = sr1(
-    p=TP7,                              # Instância de Problema (.f, .grad, .hess, .x0)
-    x0=np.array([-15.0, 2.0]),          # Ponto inicial opcional (padrão: p.x0)
-    tol_grad=1e-5,                      # Tolerância para ||grad f(x_k)||_2
-    tol_f=1e-7,                         # Tolerância para variação relativa de f
-    k_limit=1000,                       # Número máximo de iterações externas
-    condicao_passo="armijo",            # Regra 1D de condicoes.py ("armijo", "goldstein", "wolfe")
+# 1. Método da Penalidade Quadrática Exterior
+res_pen = penalidade_exterior(
+    p=TP7,                          # Instância de ProblemaRestrito
+    x0=np.array([15.0, -2.0]),      # Ponto inicial opcional (padrão: p.x0)
+    gamma=10.0,                     # Fator de crescimento: 2 (Lento), 10 (Médio) ou 50 (Rápido)
+    mu0=1.0,                        # Parâmetro inicial de penalidade (padrão: 1.0)
+    tol_r=1e-5,                     # Tolerância para violação máxima r(x_k)
+    tol_grad=1e-4,                  # Tolerância para ||grad L||
+    k_max=35,                       # Limite máximo de laços externos
 )
+
+# 2. Método do Lagrangeano Aumentado
+res_lag = lagrangeano_aumentado(
+    p=TP15,
+    x0=np.array([-1.2, 1.0]),
+    rho0=1.0,                       # Peso inicial de penalidade
+    tol_r=1e-5,
+    tol_grad=1e-4,
+    k_max=35,
+)
+
+# 3. Benchmark com Solver Profissional (SciPy)
+res_scipy = resolver_scipy(p=TP15, x0=np.array([-1.2, 1.0]), metodo="SLSQP")
 ```
 
 ### 1.2 Parâmetros de Entrada Disponíveis
 
 | Parâmetro | Tipo | Padrão | Descrição |
 | :--- | :--- | :--- | :--- |
-| `p` | `Problema` | *(obrigatório)* | Objeto contendo os métodos `f(x)`, `grad(x)`, `hess(x)` e o vetor inicial `x0`. |
+| `p` | `ProblemaRestrito` | *(obrigatório)* | Objeto contendo `f`, `grad`, `hess`, `h`, `jac_h`, `g`, `jac_g`, `x0` e `x0_refletido`. |
 | `x0` | `np.ndarray` | `None` | Vetor unidimensional com o ponto de partida. Se `None`, utiliza `p.x0.copy()`. |
-| `tol_grad` | `float` | `1e-5` | Limiar de parada para a norma Euclidiana do gradiente ($\|\nabla f(x_k)\|_2 \le \text{tol\_grad}$). |
-| `tol_f` | `float` | `1e-7` | Limiar para variação relativa entre passos consecutivos da função objetivo. |
-| `k_limit` | `int` | `1000` | Limite superior de iterações externas permitidas. |
-| `condicao_passo` | `str` | `"armijo"` | Critério utilizado pela sub-rotina `achar_passo` (reaproveitada da Atividade 1). |
-| `r_salvaguarda` | `float` | `1e-8` | *(Exclusivo do `sr1`)* Constante $r \in (0, 1)$ que impede denominadores nulos na atualização de posto 1. |
+| `gamma` | `float` | `10.0` | *(Exclusivo `penalidade_exterior`)* Taxa de atualização $\mu_{k+1} = \gamma \mu_k$ (`2`, `10` ou `50`). |
+| `mu0` / `rho0` | `float` | `1.0` | Peso inicial de penalização no laço externo $k = 0$. |
+| `tol_r` | `float` | `1e-5` | Limiar de parada para o resíduo máximo de viabilidade $r(x_k) \le 10^{-5}$. |
+| `tol_grad` | `float` | `1e-4` | Limiar de parada para a norma do gradiente do Lagrangeano ($\|\nabla \mathcal{L}\|_2 \le 10^{-4}$). |
+| `k_max` | `int` | `35` | Número máximo de laços externos permitidos. |
 
-### 1.3 Definindo um Novo Problema Customizado
+### 1.3 Definindo um Novo Problema Restrito Customizado
 
-Para testar uma função própria $f: \mathbb{R}^n \to \mathbb{R}$, instancie a classe `Problema` de `base.py`:
+Para testar um problema próprio $\min f(x)$ sujeito a $h(x) = 0$ e $g(x) \le 0$, instancie `ProblemaRestrito` em `base.py`:
 
 ```python
 import numpy as np
-from base import Problema
-from metodos import sr1
+from base import ProblemaRestrito
+from restritos import lagrangeano_aumentado
 
-meu_problema = Problema(
-    nome="Quadrática Teste",
-    f=lambda x: (x[0] - 2.0)**2 + 4.0 * (x[1] + 1.0)**2,
-    grad=lambda x: np.array([2.0 * (x[0] - 2.0), 8.0 * (x[1] + 1.0)]),
-    hess=lambda x: np.array([[2.0, 0.0], [0.0, 8.0]]),
+meu_problema = ProblemaRestrito(
+    nome="Teste Restrito",
+    f=lambda x: (x[0] - 2.0)**2 + (x[1] - 2.0)**2,
+    grad=lambda x: np.array([2.0 * (x[0] - 2.0), 2.0 * (x[1] - 2.0)]),
+    hess=lambda x: np.array([[2.0, 0.0], [0.0, 2.0]]),
+    h=lambda x: np.array([x[0] + x[1] - 2.0]),
+    jac_h=lambda x: np.array([[1.0, 1.0]]),
+    g=lambda x: np.array([-x[0]]),
+    jac_g=lambda x: np.array([[-1.0, 0.0]]),
     x0=np.array([0.0, 0.0]),
 )
 
-res = sr1(meu_problema)
+res = lagrangeano_aumentado(meu_problema)
 ```
 
 ---
 
 ## 2. Como Ler e Interpretar as Saídas
 
-Cada chamada a `gradiente_classico`, `sr1` ou `polak_ribiere` retorna um dicionário Python (`dict`) estruturado conforme o contrato definido em `metodos/interfaces.md`:
+Cada chamada aos métodos de `restritos/` retorna um dicionário Python (`dict`) padronizado:
 
 ```python
 {
-    "metodo": "SR1",
-    "x_final": array([5., 4.]),
-    "f_final": 1.925174e-16,
-    "norma_grad": 1.2014e-06,
-    "iteracoes": 12,
-    "status": "Convergiu (Gradiente)",
+    "metodo": "Penalidade (gamma=10)",
+    "x_final": array([2., 1.]),
+    "f_final": 1.0,
+    "violacao_final": 1.42e-06,
+    "norma_grad_lag": 3.18e-05,
+    "iter_externas": 6,
+    "iter_internas_total": 24,
+    "status": "Convergiu",
     "trajetoria_x": [...],
-    "trajetoria_f": [...]
+    "historico_r": [...],
+    "historico_kappa": [...]
 }
 ```
 
 ### 2.1 Significado das Chaves de Retorno
 
-* **`metodo` (`str`):** Nome identificador do algoritmo executado.
-* **`x_final` (`np.ndarray`):** Coordenadas do último iterando $x_k$ alcançado.
-* **`f_final` (`float`):** Valor escalar da função objetivo avaliada em $x_{\text{final}}$.
-* **`norma_grad` (`float`):** Norma Euclidiana $\|\nabla f(x_{\text{final}})\|_2$ no ponto de parada.
-* **`iteracoes` (`int`):** Quantidade total de passos externos executados até a interrupção.
-* **`trajetoria_x` (`list[np.ndarray]`):** Sequência completa $[x_0, x_1, \dots, x_k]$ percorrida pelo método, utilizada para inspecionar saltos entre quadrantes e bacias de atração.
-* **`trajetoria_f` (`list[float]`):** Histórico escalar $[f(x_0), f(x_1), \dots, f(x_k)]$ da evolução da função objetivo.
+* **`metodo` (`str`):** Nome identificador do método e configuração executada.
+* **`x_final` (`np.ndarray`):** Coordenadas do último iterando $x_k$ obtido.
+* **`f_final` (`float`):** Valor escalar de $f(x_{\text{final}})$.
+* **`violacao_final` (`float`):** Resíduo máximo de viabilidade $r(x_{\text{final}}) = \max\big(\max_j |h_j(x)|, \max_i \max(0, g_i(x))\big)$.
+* **`norma_grad_lag` (`float`):** Norma Euclidiana do gradiente da função penalizada ou do Lagrangeano Aumentado no ponto final.
+* **`iter_externas` (`int`):** Quantidade de atualizações externas ($k \le 35$) executadas.
+* **`iter_internas_total` (`int`):** Soma total de iterações do resolvedor irrestrito interno ao longo de todos os laços externos.
+* **`trajetoria_x` (`list[np.ndarray]`):** Sequência $[x_0, x_1, \dots, x_k]$ utilizada para plotar o **Gráfico G.1** (trajetórias no plano 2D).
+* **`historico_r` (`list[float]`):** Histórico $[r(x_0), r(x_1), \dots, r(x_k)]$ utilizado no **Gráfico G.2** (decaimento semilogarítmico $\log_{10} r(x_k)$).
+* **`historico_kappa` (`list[float]`):** Histórico do número de condicionamento espectral $\kappa(\nabla^2 P(x_k; \mu_k)) = \lambda_{\max}/\lambda_{\min}$ utilizado no **Gráfico G.3**.
 
-### 2.2 Códigos de Status de Convergência (`status`)
+### 2.2 Códigos de Status (`status`)
 
-1. **`"Convergiu (Gradiente)"`**: Sucesso pleno — o algoritmo atingiu um ponto estacionário com $\|\nabla f(x_k)\|_2 \le 10^{-5}$.
-2. **`"Convergiu (f)"`**: Parada por estagnação relativa — a variação $\frac{|f(x_{k+1}) - f(x_k)|}{\max(1, |f(x_k)|)}$ tornou-se $\le 10^{-7}$ antes que o gradiente atingisse $10^{-5}$ (comum em vales muito estreitos com passos minúsculos).
-3. **`"Max Iter"`**: O algoritmo atingiu o teto de $1000$ iterações sem satisfazer as tolerâncias (indica lentidão severa por mal-condicionamento, como o ziguezague do Gradiente Clássico no TP7).
-4. **`"Falha (...)"`**: Interrupção segura caso a busca linear não encontre passo válido ou ocorra instabilidade numérica (`NaN`/`Inf`).
+1. **`"Convergiu"`**: Sucesso — o método satisfez simultaneamente $r(x_k) \le 10^{-5}$ e $\|\nabla \mathcal{L}\|_2 \le 10^{-4}$ antes de 35 laços externos.
+2. **`"Max Iter (35)"`**: O algoritmo atingiu o teto de 35 laços externos sem satisfazer ambas as tolerâncias simultaneamente (comum quando $\gamma = 2$ é lento demais ou quando $\gamma = 50$ gera mal-condicionamento severo).
+3. **`"Falha (...)"`**: Interrupção controlada por instabilidade numérica no subproblema interno.

@@ -1,11 +1,11 @@
 # modelagem-busca-linear
-O objetivo deste projeto computacional é implementar, validar e analisar algoritmos de otimização multidimensional irrestrita acoplados a sub-rotinas de busca linear unidimensional, investigando sua convergência e o comportamento de bacias de atração sob simetria refletida em problemas de teste clássicos.
+O objetivo deste projeto computacional é implementar, validar e analisar algoritmos de otimização multidimensional com restrições gerais de igualdade e desigualdade, investigando a sensibilidade ao parâmetro de penalidade, o comportamento do Lagrangeano Aumentado e a comparação com solvers profissionais em problemas de teste canônicos.
 
 ---
 
-# Segunda Atividade Computacional - Programação Não Linear (PNL)
+# Terceira Atividade Computacional - Programação Não Linear (PNL)
 
-Este repositório contém a implementação e análise computacional de três métodos de otimização multidimensional — **Gradiente Clássico **, **Quase-Newton SR1 (Symmetric Rank-1) com Salvaguarda** e **Gradiente Conjugado Não-Linear Polak-Ribière ($\text{PR}^+$)** — reaproveitando os algoritmos de busca linear 1D da primeira atividade e aplicados às funções de teste **TP6, TP7, TP12 e TP15** a partir do ponto padrão ($x_A^0$) e do ponto refletido ($x_B^0 = -x_A^0$).**.
+Este repositório contém a implementação e análise computacional de métodos de otimização restrita — **Método da Penalidade Quadrática Exterior** (sob três taxas de atualização $\gamma \in \{2, 10, 50\}$), **Método do Lagrangeano Aumentado (Hestenes-Powell / Powell-Rockafellar)** e benchmarking frente a um **Solver Profissional (`scipy.optimize.minimize`)** — aplicados às funções de teste **TP6, TP7, TP12 e TP15** com restrições ativas a partir do ponto padrão ($x_A^0$) e do ponto refletido ($x_B^0 = -x_A^0$).
 
 ---
 
@@ -13,29 +13,35 @@ Este repositório contém a implementação e análise computacional de três m�
 
 ```text
 .
-├── base.py                    # Classes base e construtor de funções 
-├── problemas.py               # Definição e validação das funções de teste (TP6, TP7, TP12, TP15)
+├── base.py                    # Classes base (Problema e ProblemaRestrito)
+├── problemas.py               # Definição e validação das funções de teste e restrições (TP6, TP7, TP12, TP15)
 ├── condicoes.py               # Motor de busca linear e condições de descida (Armijo, Wolfe e Goldstein)
 ├── direcoes.py                # Direção básica de descida (fallback de segurança para busca linear)
 ├── busca_iterativa.py         # Utilitário legado de passo iterativo
-├── experimentos.py            # Script executor da bateria de 24 experimentos (Simetria Refletida)
-├── requirements.txt           # Dependências do projeto (numpy, pandas, tabulate)
-├── metodos/                   # Suíte de métodos multidimensionais
+├── experimentos.py            # Script executor da bateria de 40 experimentos (Otimização Restrita)
+├── graficos.py                # Gerador dos gráficos obrigatórios (G.1 Trajetória, G.2 Violação, G.3 Condicionamento)
+├── requirements.txt           # Dependências do projeto (numpy, scipy, pandas, tabulate, matplotlib)
+├── restritos/                 # Suíte de métodos de otimização com restrições
 │   ├── __init__.py
-│   ├── gradiente.py           # Baseline: Método do Gradiente Clássico
-│   ├── sr1.py                 # Quase-Newton SR1 com condição de    salvaguarda 
-│   └── polak_ribiere.py       # Gradiente Conjugado Polak-Ribière (PR+) com reinício automático
+│   ├── penalidade.py          # Método da Penalidade Quadrática Exterior (gamma = 2, 10, 50)
+│   ├── lagrangeano_aumentado.py # Método do Lagrangeano Aumentado
+│   └── solver_scipy.py        # Wrapper de benchmark profissional (SLSQP / trust-constr)
+├── metodos/                   # Suíte de métodos irrestritos (reaproveitados da Atividade 2)
+│   ├── __init__.py
+│   ├── gradiente.py
+│   ├── sr1.py
+│   └── gradiente_conjugado.py
 ├── busca_linear/              # Módulos dos métodos de busca 1D (reaproveitados da Atividade 1)
 │   ├── __init__.py
-│   └── fibonacci.py           # Método de Fibonacci + Enquadramento de Intervalo
-└── docs/                      # Relatórios, tabela consolidada de testes, análises e apêndices
+│   └── fibonacci.py
+└── docs/                      # Relatórios, tabela consolidada de testes, gráficos, análises e apêndices
 ```
 
 ---
 
 ## Documentação
 
-Na pasta `/docs` organizamos a documentação técnica do projeto, incluindo a dedução analítica dos problemas (`problemas.md`), a tabela consolidada dos experimentos (`tabela_24_experimentos.md`), a análise geométrica das bacias de atração, o manual de uso e o apêndice de auditoria de IA.
+Na pasta `/docs` organizamos a documentação técnica do projeto, incluindo a dedução analítica dos problemas e restrições (`problemas.md`), a tabela consolidada dos 40 experimentos (`tabela_40_experimentos.md`), os gráficos comparativos, a análise de sensibilidade e conclusões (`conclusao.md`), o manual de uso (`manual_de_uso.md`) e o apêndice de auditoria de IA (`ia-log.md`).
 
 ---
 
@@ -44,7 +50,7 @@ Na pasta `/docs` organizamos a documentação técnica do projeto, incluindo a d
 ### 1. Clone o repositório
 
 ```bash
-git clone https://github.com/Rivanio00 modelagem-busca-linear.git
+git clone https://github.com/Rivanio00/modelagem-busca-linear.git
 cd modelagem-busca-linear
 ```
 
@@ -60,36 +66,37 @@ source .venv/bin/activate  # Linux/macOS
 pip install -r requirements.txt
 ```
 
-### 3. Executar a Bateria de Experimentos
+### 3. Executar a Bateria de Experimentos e Gráficos
 
-Para rodar a combinação dos $4 \text{ Problemas} \times 2 \text{ Pontos Iniciais } (x_A^0 \text{ e } x_B^0 = -x_A^0) \times 3 \text{ Métodos}$ e gerar a tabela consolidada em `docs/tabela_24_experimentos.md`:
+Para rodar a combinação dos $4 \text{ Problemas} \times 2 \text{ Pontos Iniciais } (x_A^0 \text{ e } x_B^0 = -x_A^0) \times 5 \text{ Configurações}$ (Penalidade $\gamma \in \{2,10,50\}$, Lagrangeano Aumentado e Solver SciPy) e gerar a tabela consolidada:
 
 ```bash
 python experimentos.py
+python graficos.py
 ```
 
 ---
 
-# Matriz de Responsabilidades
+# Matriz de Responsabilidades (Taxonomia CReDiT)
 
 | Tarefa | José Rivânio | Pedro Wagner | Detalhes / Observações |
 | :--- | :---: | :---: | :--- |
-| **Estruturação do Repositório & Contrato** | X |   | Limpeza do repositório, módulo `metodos/` e especificação em `CONTRATO_INTERFACES.md`. |
-| **Método do Gradiente Clássico (Baseline)** | X |   | Implementação do laço iterativo acoplado à busca linear 1D e critérios de parada. |
-| **Método Quase-Newton SR1** | X |   | Atualização de posto 1 com salvaguarda $\|s_k^T(y_k - B_k s_k)\| \ge r\|s_k\|\|y_k - B_k s_k\|$. |
-| **Gradiente Conjugado Polak-Ribière ($\text{PR}^+$)** |   | X | Implementação da fórmula $\beta_k^{PR+}$ com reinício automático quando $\beta_k < 0$. |
-| **Script dos 24 Experimentos** | X |   | Automação da bateria com ponto padrão ($x_A^0$) e refletido ($x_B^0 = -x_A^0$). |
-| **Testes Unitários & Validação** |   | X | Verificação de convergência e tolerâncias numéricas ($10^{-5}$ e $10^{-7}$). |
-| **Fichamentos EU-UFC (5 Trabalhos)** | X | X | Análise crítica de artigos dos anais dos EU-UFC (3 por José Rivânio, 2 por Pedro Wagner). |
-| **Análise de Bacias de Atração & Manual** | X |   | Estudo da simetria refletida em problemas convexos e não-convexos + Manual de Uso. |
-| **Comparativo de Desempenho & Auditoria IA** |   | X | Análise entre métodos e documentação crítica do uso de LLMs no relatório. |
-| **Revisão e Formatação Final** | X | X | Validação final dos entregáveis e compilação do relatório técnico. |
+| **Estruturação da Branch & Contrato `ProblemaRestrito`** | X |   | Adaptação de `base.py`, diretório `restritos/` e limpeza de templates. |
+| **Formulação e Testes dos Problemas (Liderança)** | X | X | Rivânio: TP6 (G1) e TP7 (G2) \| Pedro: TP12 (G2) e TP15 (G3) + derivadas analíticas. |
+| **Método da Penalidade Quadrática Exterior** | X |   | Implementação parametrizada para $\gamma \in \{2, 10, 50\}$, histórico de $r(x_k)$ e $\kappa(\nabla^2 P)$. |
+| **Método do Lagrangeano Aumentado** |   | X | Implementação da Eq. (3) com atualização explícita de $\lambda^{(k)}$, $\mu^{(k)}$ e $\rho_k$. |
+| **Benchmark com Solver Profissional (SciPy)** |   | X | Integração com `scipy.optimize.minimize` (`SLSQP` / `trust-constr`). |
+| **Geração dos Gráficos Obrigatórios (G.1, G.2, G.3)** | X |   | Trajetórias 2D, decaimento $\log_{10} r(x_k)$ e condicionamento espectral $\kappa(\nabla^2 P)$. |
+| **Script dos 40 Experimentos & Testes de Robustez** |   | X | Automação da bateria de 40 execuções + pontos iniciais extras de robustez. |
+| **Análise de Sensibilidade ($\gamma$) & Manual de Uso** | X |   | Estudo das 3 taxas de penalidade, análise de TP6/TP7 e atualização de `manual_de_uso.md`. |
+| **Análise Lagrangeano/SciPy & Auditoria de IA** |   | X | Análise de TP12/TP15, comparação com solver profissional e registro em `ia-log.md`. |
+| **Revisão e Compilação Final** | X | X | Conferência dos entregáveis, gráficos e geração do relatório técnico final. |
 
 ---
 
-## Resumo dos Resultados dos Experimentos (Simetria Refletida)
+## Resumo dos Resultados dos Experimentos (Otimização Restrita)
 
-1. **Problema Convexo (TP6):** Tanto a partir de $x_A^0 = [-4, -2]^T$ quanto do ponto refletido $x_B^0 = [4, 2]^T$, os algoritmos convergem em apenas **2 iterações** para o mesmo minimizador global $[1, 0]^T$ ($f = -0{,}5$), confirmando a unicidade da bacia de atração em funções estritamente convexas.
-2. **Vale Estreito e Mal-Condicionado (TP7):** O Gradiente Clássico sofre severamente com o ziguezague ortogonal, atingindo o teto de **1000 iterações** sem convergir em ambos os pontos iniciais. Em contraste, o **SR1 com Salvaguarda** aproxima a curvatura local e converge com precisão de máquina para $[5, 4]^T$ em **12 iterações** ($x_A^0$) e **10 iterações** ($x_B^0$).
-3. **Múltiplas Bacias de Atração (TP12 — Himmelblau):** A inversão de sinais muda o quadrante de convergência. A partir de $x_A^0 = [1, 1]^T$, os métodos convergem para $[3, 2]^T$; partindo de $x_B^0 = [-1, -1]^T$, cruzam a fronteira entre bacias e convergem para outro mínimo global distinto em $[-3{,}7793, -3{,}2832]^T$.
-4. **Curvatura Extrema (TP15):** O **SR1** reduz o custo iterativo em aproximadamente **10 vezes** em relação ao Gradiente Clássico (~40 vs. ~400 iterações), evidenciando a eficiência da informação de segunda ordem aproximada frente a vales muito íngremes.
+1. **Sensibilidade à Taxa de Atualização da Penalidade ($\gamma \in \{2, 10, 50\}$):** *[Preencher após execução: comparar laços externos, suavidade do warm-start vs. explosão do número de condicionamento $\kappa(\nabla^2 P) > 10^8$]*
+2. **Penalidade Exterior vs. Lagrangeano Aumentado:** *[Preencher após execução: comparar precisão na fronteira ativa e necessidade de $\mu_k \to \infty$ vs. convergência dos multiplicadores $\lambda^{(k)}, \mu^{(k)}$ com $\rho_k$ moderado]*
+3. **Desempenho por Grupo de Problemas (TP6, TP7, TP12 e TP15):** *[Preencher após execução: comportamento em igualdades puras (TP6), desigualdades não-convexas (TP7, TP12) e restrições mistas (TP15)]*
+4. **Validação frente ao Solver Profissional (`scipy.optimize.minimize`):** *[Preencher após execução: proximidade de $x^*$, $f(x^*)$ e resíduo de viabilidade $r(x^*)$]*
