@@ -18,7 +18,7 @@ Este repositório contém a implementação e análise computacional de métodos
 ├── condicoes.py               # Motor de busca linear e condições de descida (Armijo, Wolfe e Goldstein)
 ├── direcoes.py                # Direção básica de descida (fallback de segurança para busca linear)
 ├── busca_iterativa.py         # Utilitário legado de passo iterativo
-├── experimentos.py            # Script executor da bateria de 40 experimentos (Otimização Restrita)
+├── experimentos.py            # Script executor da bateria de 40 experimentos + testes extras de robustez
 ├── graficos.py                # Gerador dos gráficos obrigatórios (G.1 Trajetória, G.2 Violação, G.3 Condicionamento)
 ├── requirements.txt           # Dependências do projeto (numpy, scipy, pandas, tabulate, matplotlib)
 ├── restritos/                 # Suíte de métodos de otimização com restrições
@@ -81,22 +81,22 @@ python graficos.py
 
 | Tarefa | José Rivânio | Pedro Wagner | Detalhes / Observações |
 | :--- | :---: | :---: | :--- |
-| **Estruturação da Branch & Contrato `ProblemaRestrito`** | X |   | Adaptação de `base.py`, diretório `restritos/` e limpeza de templates. |
-| **Formulação e Testes dos Problemas (Liderança)** | X | X | Rivânio: TP6 (G1) e TP7 (G2) \| Pedro: TP12 (G2) e TP15 (G3) + derivadas analíticas. |
-| **Método da Penalidade Quadrática Exterior** | X |   | Implementação parametrizada para $\gamma \in \{2, 10, 50\}$, histórico de $r(x_k)$ e $\kappa(\nabla^2 P)$. |
-| **Método do Lagrangeano Aumentado** |   | X | Implementação da Eq. (3) com atualização explícita de $\lambda^{(k)}$, $\mu^{(k)}$ e $\rho_k$. |
-| **Benchmark com Solver Profissional (SciPy)** |   | X | Integração com `scipy.optimize.minimize` (`SLSQP` / `trust-constr`). |
-| **Geração dos Gráficos Obrigatórios (G.1, G.2, G.3)** | X |   | Trajetórias 2D, decaimento $\log_{10} r(x_k)$ e condicionamento espectral $\kappa(\nabla^2 P)$. |
-| **Script dos 40 Experimentos & Testes de Robustez** |   | X | Automação da bateria de 40 execuções + pontos iniciais extras de robustez. |
-| **Análise de Sensibilidade ($\gamma$) & Manual de Uso** | X |   | Estudo das 3 taxas de penalidade, análise de TP6/TP7 e atualização de `manual_de_uso.md`. |
-| **Análise Lagrangeano/SciPy & Auditoria de IA** |   | X | Análise de TP12/TP15, comparação com solver profissional e registro em `ia-log.md`. |
+| **Estruturação da Branch & Contrato `ProblemaRestrito`** | X |   | Adaptação de `base.py`, diretório `restritos/`, validação por diferenças finitas e templates. |
+| **Formulação e Testes dos Problemas (Liderança)** | X | X | Rivânio: TP12 (G2) e TP15 (G3) \| Pedro: TP6 (G1) e TP7 (G2) + derivadas analíticas. |
+| **Método do Lagrangeano Aumentado** | X |   | Implementação da Eq. (3) com atualização explícita de $\lambda^{(k)}$, $\mu^{(k)}$ e $\rho_k$. |
+| **Benchmark com Solver Profissional (SciPy)** | X |   | Integração com `scipy.optimize.minimize` (`SLSQP`) e conversão de sinal de desigualdade. |
+| **Script dos 40 Experimentos & Testes de Robustez** | X |   | Automação da bateria de 40 execuções + 12 testes extras de pontos iniciais em `experimentos.py`. |
+| **Método da Penalidade Quadrática Exterior** |   | X | Implementação parametrizada para $\gamma \in \{2, 10, 50\}$, histórico de $r(x_k)$ e $\kappa(\nabla^2 P)$. |
+| **Geração dos Gráficos Obrigatórios (G.1, G.2, G.3)** |   | X | Trajetórias 2D, decaimento $\log_{10} r(x_k)$ e condicionamento espectral $\kappa(\nabla^2 P)$. |
+| **Análise Lagrangeano/SciPy, Robustez & Auditoria IA** | X | X | Análise de TP12/TP15, comparativo com solver profissional, testes extras e registro em `ia-log.md`. |
+| **Análise de Sensibilidade ($\gamma$) & Manual de Uso** |   | X | Estudo das 3 taxas de penalidade ($\gamma = 2, 10, 50$), análise de TP6/TP7 e `manual_de_uso.md`. |
 | **Revisão e Compilação Final** | X | X | Conferência dos entregáveis, gráficos e geração do relatório técnico final. |
 
 ---
 
 ## Resumo dos Resultados dos Experimentos (Otimização Restrita)
 
-1. **Sensibilidade à Taxa de Atualização da Penalidade ($\gamma \in \{2, 10, 50\}$):** *[Preencher após execução: comparar laços externos, suavidade do warm-start vs. explosão do número de condicionamento $\kappa(\nabla^2 P) > 10^8$]*
-2. **Penalidade Exterior vs. Lagrangeano Aumentado:** *[Preencher após execução: comparar precisão na fronteira ativa e necessidade de $\mu_k \to \infty$ vs. convergência dos multiplicadores $\lambda^{(k)}, \mu^{(k)}$ com $\rho_k$ moderado]*
-3. **Desempenho por Grupo de Problemas (TP6, TP7, TP12 e TP15):** *[Preencher após execução: comportamento em igualdades puras (TP6), desigualdades não-convexas (TP7, TP12) e restrições mistas (TP15)]*
-4. **Validação frente ao Solver Profissional (`scipy.optimize.minimize`):** *[Preencher após execução: proximidade de $x^*$, $f(x^*)$ e resíduo de viabilidade $r(x^*)$]*
+1. **Lagrangeano Aumentado vs. Solver Profissional (`SLSQP`):** O método do Lagrangeano Aumentado convergiu em **4 a 8 laços externos** nos quatro problemas (tanto em $x_A^0$ quanto em $x_B^0$), atingindo viabilidade $r(x) \le 6{,}49 \times 10^{-6}$ e coincidindo nos valores de $f(x^*)$ com o `SLSQP` do SciPy.
+2. **Desempenho por Grupo de Problemas (TP6, TP7, TP12 e TP15):** No TP6 (igualdades lineares), converge para $[2, 1]^T$ ($f=1{,}0$); no TP7 e TP12 (desigualdades quadráticas/lineares), captura mínimos locais na fronteira ativa conforme o quadrante inicial; no TP15 (misto), converge de forma unimodal sobre $x_1 + x_2 = 1$ para $[0{,}3943;\; 0{,}6057]^T$ ($f \approx 0{,}7822$).
+3. **Robustez a Pontos Iniciais Alternativos:** Nos 12 testes extras (origem/sela, interior viável e pontos inviáveis distantes), o Lagrangeano Aumentado manteve 100% de taxa de convergência.
+4. **Sensibilidade à Taxa de Atualização da Penalidade ($\gamma \in \{2, 10, 50\}$):** *[Preencher após execução de `penalidade.py`: comparar laços externos, suavidade do warm-start vs. explosão de $\kappa(\nabla^2 P) > 10^8$]*

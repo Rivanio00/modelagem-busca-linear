@@ -1,5 +1,5 @@
-from dataclasses import dataclass
-from typing import Callable
+from dataclasses import dataclass, field
+from typing import Callable, List
 import numpy as np
 
 
@@ -52,3 +52,13 @@ class ProblemaRestrito(Problema):
                 self.x0_refletido = -self.x0.copy()
         else:
             self.x0_refletido = np.asarray(self.x0_refletido, dtype=float)
+    
+    def violacao(self, x: np.ndarray) -> float:
+        """Calcula o resíduo máximo de viabilidade r(x)"""
+        x = np.asarray(x, dtype=float)
+        h_val = np.atleast_1d(self.h(x))
+        g_val = np.atleast_1d(self.g(x))
+
+        viol_h = float(np.max(np.abs(h_val))) if h_val.size > 0 else 0.0
+        viol_g = float(np.max(np.maximum(0.0, g_val))) if g_val.size > 0 else 0.0
+        return max(viol_h, viol_g)
