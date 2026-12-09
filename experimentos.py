@@ -22,7 +22,7 @@ def _executar_configuracao(prob, x0: np.ndarray, config: str) -> dict:
                 "iter_internas_total": 0,
                 "status": "Pendente (Penalidade)",
             }
-        return penalidade_exterior(prob, x0=x0, gamma=gamma)
+        return penalidade_exterior(c=1, gamma=gamma, p=prob, x0=x0)
 
     if config == "Lagrangeano Aumentado":
         return lagrangeano_aumentado(prob, x0=x0)

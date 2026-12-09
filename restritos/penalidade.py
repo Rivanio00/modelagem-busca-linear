@@ -1,6 +1,5 @@
 import numpy as np
 from base import ProblemaRestrito, Problema
-from solver_scipy import resolver_scipy
 from metodos.gradiente_conjugado import gradiente_conjugado
 
 LIMIT = 100
@@ -63,10 +62,10 @@ def condicionamento(H: np.ndarray) -> float:
     return float(np.max(autovalores)) / lam_min if lam_min > 0.0 else float("inf")
 
 
-def resolver_penalidade(c: float, gamma: float, p: ProblemaRestrito, k: int = 0, limit = LIMIT, err = 1e-5):
+def penalidade_exterior(c: float, gamma: float, p: ProblemaRestrito, x0: np.ndarray = None, k: int = 0, limit = LIMIT, err = 1e-5):
         #convertendo para forma irrestrita de penalidade
         new_p = ProblemaPenalidade(p, c)
-        x = new_p.x0.copy()
+        x = new_p.x0.copy() if x0 is None else np.asarray(x0, dtype=float).copy()
 
         # Dados para os gráficos
         trajetoria_x = [x.copy()]
