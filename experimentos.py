@@ -2,6 +2,7 @@ import numpy as np
 from tabulate import tabulate
 from problemas import TP6, TP7, TP12, TP15
 from restritos import lagrangeano_aumentado, resolver_scipy, penalidade_exterior
+from graficos import graficos_penalidade
 
 
 def _formatar_vetor(v: np.ndarray) -> str:
@@ -33,7 +34,11 @@ def _executar_configuracao(prob, x0: np.ndarray, config: str) -> dict:
     raise ValueError(f"Configuração desconhecida: {config}")
 
 
-def executar_bateria_40():
+def executar_bateria_40(resultados_penalidade: dict = None):
+    """
+    Se `resultados_penalidade` for um dict, ele é preenchido com as saídas do
+    método de penalidade: {(nome_problema, nome_ponto): {"γ = 2": res, ...}}.
+    """
     problemas = [TP6, TP7, TP12, TP15]
     configuracoes = [
         "Penalidade (gamma=2)",
@@ -52,6 +57,13 @@ def executar_bateria_40():
         for nome_pt, pt in pontos:
             for cfg in configuracoes:
                 res = _executar_configuracao(prob, pt, cfg)
+                if (
+                    resultados_penalidade is not None
+                    and cfg.startswith("Penalidade")
+                    and "trajetoria_x" in res
+                ):
+                    gamma = cfg.split("=")[1].rstrip(")")
+                    resultados_penalidade.setdefault((prob.nome, nome_pt), {})[f"γ = {gamma}"] = res
                 x_str = (
                     "Pendente"
                     if np.isnan(res["x_final"]).any()
@@ -97,6 +109,23 @@ def executar_bateria_40():
         "Status",
     ]
     return tabulate(linhas, headers=cabecalho, tablefmt="github"), len(linhas)
+
+
+def gerar_graficos_penalidade(resultados_penalidade: dict, pasta: str = "docs/graficos") -> list:
+    """Gera uma figura (com os 3 gráficos) por problema e ponto inicial."""
+    problemas = {p.nome: p for p in (TP6, TP7, TP12, TP15)}
+    arquivos = []
+    for (nome_prob, nome_pt), resultados in resultados_penalidade.items():
+        sufixo = "x0_A" if "x0_A" in nome_pt else "x0_B"
+        arquivo = f"{pasta}/penalidade_{nome_prob}_{sufixo}.png"
+        graficos_penalidade(
+            problemas[nome_prob],
+            resultados,
+            titulo=f"Penalidade exterior — {nome_prob} — {nome_pt}",
+            arquivo=arquivo,
+        )
+        arquivos.append(arquivo)
+    return arquivos
 
 
 def executar_testes_robustez():
@@ -148,7 +177,8 @@ if __name__ == "__main__":
     print("=" * 110)
     print("EXECUTANDO BATERIA DE 40 EXPERIMENTOS — OTIMIZAÇÃO RESTRITA (TP6, TP7, TP12, TP15)")
     print("=" * 110)
-    tabela_40, total = executar_bateria_40()
+    resultados_penalidade = {}
+    tabela_40, total = executar_bateria_40(resultados_penalidade)
     print(tabela_40)
 
     print("\n" + "=" * 110)
@@ -163,5 +193,8 @@ if __name__ == "__main__":
         f.write(tabela_40 + "\n\n")
         f.write("## 2. Testes Extras de Robustez (Pontos Iniciais Alternativos)\n\n")
         f.write(tabela_rob + "\n")
+
+    arquivos_graficos = gerar_graficos_penalidade(resultados_penalidade)
+    print(f"\n[OK] {len(arquivos_graficos)} figuras da penalidade salvas em 'docs/graficos/'.")
 
     print(f"\n[OK] Arquivo 'docs/tabela_40_experimentos.md' salvo ({total} cenários oficiais + 12 testes extras).")

@@ -25,7 +25,8 @@ Resumo das principais solicitações feitas aos modelos.
 | 2 | 05/12 | Rivânio | Gemini | Revisar e corrigir Lagrangeano Aumentado e SciPy | Executar`restritos/lagrangeano_aumentado.py` e `restritos/solver_scipy.py` para casos com erro e apontar bugs| `restritos/lagrangeano_aumentado.py`, `restritos/solver_scipy.py` | Execução nos 4 problemas (TP6, TP7, TP12, TP15) em $x_A^0$ e $x_B^0$ |
 | 3 | 05/12 | Rivânio | Gemini | Automatizar 40 experimentos e robustez | Criar `experimentos.py` com a bateria oficial de 40 execuções e testes extras de pontos iniciais | `experimentos.py`, `docs/tabela_40_experimentos.md` | Conferência da tabela gerada e validação cruzada com `SLSQP` |
 | 4 | 06/12 | Rivânio | Gemini | Revisar e preencher `conclusao.md` a partir dos resultados | Alterar `conclusao.md` pontuando o resultado dos experimentos | `docs/conclusao.md` | Conferênica com o resultado e verifiação ods conceitos apresentados |
-| 5 | *[Data]* | Wagner | *[Ferramenta]* | Implementar Penalidade e Gráficos G.1–G.3 | *[Resumo do prompt utilizado]* | `restritos/penalidade.py`, `graficos.py`, `docs/figuras/*` | *[Como foi validado]* |
+| 5 | 08/12 | Wagner | Claude Code | Revisar código de implementação do método dos pontos exteriores | Alterar o código de `penalidade.py` para se adequar corretamente à anotação esperada em experimentos.py | `restritos/penalidade.py` | Código inicial e lógica do método feitos à mão |
+| 6 | 09/12 | Wagner | Claude Code | Integrar código de geração de gráficos | Integrar o código base de geração de gráficos usando o matplotlib com a bateria de experimentos em `experiemntos.py` | `graficos.py` `experimentos.py` | Código de geração de gráfico feito à mão |
 
 ---
 
@@ -64,4 +65,4 @@ Aplicou-se a inversão de sinal explícita `"fun": lambda x: -np.atleast_1d(p.g(
 | Integrante | Principais usos de IA | Principais verificações feitas |
 |------------|----------------------|--------------------------------|
 | José Rivânio | Estruturação da arquitetura restrita, wrapper do SciPy, orquestrador dos 40 experimentos e redação das análises de TP12/TP15 | Validação numérica por diferenças finitas, auditoria de convenção KKT/SciPy e conferência dos resultados experimentais |
-| Pedro Wagner |  |  |
+| Pedro Wagner | Revisão e integração dos códigos do método da penalidade e geração de gráficos dos experimetos | Códigos iniciais e lógica feita manualmente, acompanhamento próximo das ações do modelo e gerência da arquitetura do código |
